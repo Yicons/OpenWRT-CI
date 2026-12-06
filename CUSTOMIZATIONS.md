@@ -11,11 +11,24 @@
 - 构建指纹包含当前设备配置、`GENERAL/PRIVATE` 配置、脚本、补丁、核心工作流及编译参数；README 等无关文件不触发编译。
 - X86 和 IPQ 工作流的默认主题均为 Vantage；Argon 继续编入固件作为可选主题。
 
+### Fullcone 来源策略
+
+- `VIKINGYFY/immortalwrt:main`：构建时先删除源码内置的 SONiC 软件包与补丁，再执行 `mufeng05/openwrt-sonic-fullcone` 官方安装脚本；界面集成在防火墙页面，不再编译 VIKINGYFY 的独立 LuCI 包。
+- `immortalwrt/immortalwrt`：只选择源码自带的 `kmod-nft-fullcone`。
+- `LiBwrt-op/openwrt-6.x`：保持其 NSS 源码原状，不额外加入 Fullcone。
+- `openwrt/openwrt`：保持官方源码原状，不再从 ImmortalWrt 导入 `fullconenat-nft`。
+- Fullcone 不再写入通用设备配置，避免同一份 `GENERAL.txt` 同时选择两套互斥实现。
+
 ## 从原仓库保留的个人需求
 
 - 四份设备配置和 `GENERAL.txt` 中实际启用的软件包。
-- Passwall、HomeProxy、FileManager、Tailscale、VNT 等软件包覆盖源。
-- Go 1.27、Tailscale 文件冲突修复和 sing-box/xray/tailscale 版本更新。
+- Passwall、HomeProxy、DDNS-Go、FileManager、Tailscale、VNT 等软件包覆盖源。
+- 不再根据本次配置删除 Passwall 或 Passwall2 应用源码；各设备配置决定实际编译哪个代理应用。HomeProxy 使用 ImmortalWrt 的 sing-box，Passwall/Passwall2 使用其配套核心，同时启用时共用 Passwall 的 sing-box。
+- DDNS-Go 统一使用 ImmortalWrt 版本，GecoosAC 已移除。
+- VIK `main` 的 `libffi` 兼容处理：仅当源码和 feeds 都未提供该包时，从 ImmortalWrt 官方核心仓库补入；上游补齐后自动跳过，不覆盖已有版本。
+- Fullcone 按源码隔离：VIKINGYFY 直接应用 SONiC 原仓库，ImmortalWrt 使用原生 nft-fullcone，LiBwrt 和官方 OpenWrt 不额外移植。
+- Go 1.27、Tailscale 文件冲突修复和 tailscale 版本更新。
+- 同步 VIK 2026-12-02 更新：加入 GnuTLS 禁用 TPM2 自动探测修复；保留当前 mini-diskmanager 来源、设备选择、主题/菜单定制和 CI 触发逻辑，移除未启用的 partexp 下载。
 - FRPC 隐藏 Token、启用开关和静默日志。
 - FRPC 中文名称、iperf3 `-funroll-loops`、TTyD 静默日志。
 - 重启确认、刷新间隔、Docker `/opt` 挂载点、Zram ucitrack、内核日志颜色。
@@ -25,6 +38,9 @@
 - Argon 使用原来的 `bg1.webp` 本地背景图；其他 Argon/Aurora/Vantage 样式覆盖保持关闭。
 - 升级后若状态页样式异常，先强制刷新浏览器缓存。
 - Vantage 作为默认主题，不修改其 CSS，也不增加缓存版本号；Argon 作为可选主题保留。
+- LuCI 使用官方 `luci-nginx`（Nginx + uWSGI），启用 QuickFile，并明确不编译 `uhttpd`；默认保持 HTTP 80，上传不限大小，LuCI 超时为 300 秒。
+- `Custom.sh` 将 `default-settings` 对 `luci` 的依赖替换为 `luci-nginx`，避免它通过 `luci-light` 重新选中 `uhttpd`；保留默认设置包的其他功能。
+- 不使用 sbwml 的 Nginx 分支，也不额外加入 RTMP、Stream、Brotli、Zstd、QUIC、WebDAV 等非必需模块，避免扩大兼容性和维护范围。
 
 ## 本次整理新增
 
